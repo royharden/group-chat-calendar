@@ -1,4 +1,5 @@
 import { readableFunctionError } from "./jevClient";
+import { supabaseConfigured } from "./supabaseEnv";
 
 // Client for the `chat-store` edge function — the only way to write chats,
 // messages, events and jev_calls (the anon key is read-only on those tables).
@@ -37,6 +38,10 @@ export interface EventPatch {
 }
 
 async function call<T>(action: ChatStoreAction, payload: Record<string, unknown>): Promise<T> {
+  if (!supabaseConfigured()) {
+    const { localCall } = await import("./localChatJournal");
+    return localCall<T>(action, payload);
+  }
   const { supabase } = await import("./supabase");
   const { data, error } = await supabase.functions.invoke("chat-store", { body: { action, ...payload } });
   if (error) {
@@ -81,4 +86,17 @@ export async function saveInBatches(
 
 export async function updateEvent(access: ChatWriteAccess, uid: string, patch: EventPatch): Promise<void> {
   await call("update_event", { chat_id: access.chatId, write_token: access.writeToken, uid, patch });
+}
+
+// Reads the events the chat-store write path just saved. Local journals are
+// re-read from disk. A configured Supabase project is read with the anon key.
+export async function readPersistedEvents(chatId: string): Promise<Record<string, unknown>[]> {
+  if (!supabaseConfigured()) {
+    const { readStoredEvents } = await import("./localChatJournal");
+    return readStoredEvents(chatId);
+  }
+  const { supabase } = await import("./supabase");
+  const { data, error } = await supabase.from("events").select("uid, title, kind, start_date, start_time, status").eq("chat_id", chatId);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Record<string, unknown>[];
 }

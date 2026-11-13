@@ -49,6 +49,8 @@ flowchart LR
 supabase db push
 
 # optional: AI keys. Without them every run uses offline mode.
+# Without VITE_SUPABASE_URL the Node journey writes a local journal file
+# (GROUP_CHAT_LOCAL_JOURNAL). Cloud Supabase stays unchanged when those env vars are set.
 supabase secrets set TYPESAFE_API_KEY=... OPENAI_API_KEY=...
 
 # deploy functions (verify_jwt settings come from supabase/config.toml)

@@ -80,6 +80,10 @@ export type JevTask =
     };
 
 export async function invokeJev(request: JevTask): Promise<JevCallResult> {
+  const { supabaseConfigured } = await import("./supabaseEnv");
+  if (!supabaseConfigured()) {
+    throw new RateLimitedError("AI unavailable: no Supabase project is configured. Offline mode.");
+  }
   const { supabase } = await import("./supabase");
   const { data, error } = await supabase.functions.invoke("jev", { body: request });
   if (error) {
