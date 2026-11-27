@@ -4,6 +4,10 @@ Paste a family or friends group-chat export and get back a **reviewed calendar**
 
 **Jev filters, the LLM copies phrases, code computes dates, a human approves.**
 
+For example, paste a WhatsApp conversation about a family gathering, review the suggested date and attendees, then download an ICS file for your calendar. Review each suggestion before sharing it: dates and attendees can be ambiguous.
+
+The application requires a configured Supabase project and its edge functions, including when the AI keys are absent and extraction falls back to offline mode. A public feed URL gives anyone who has it access to that calendar; share it carefully.
+
 ## Overview
 
 1. **Parse** (pure TypeScript) — detects WhatsApp bracket style (`[10/3/26, 7:41 PM] Mom: …`), WhatsApp dash style (`10/3/26, 19:41 - Mom: …`), or plain `Name: text` lines (with a "first message date" picker). Multi-line messages stay together. Output is `{id: "M001", sent_at, sender, text}`; members are the distinct senders.
