@@ -49,8 +49,6 @@ flowchart LR
 supabase db push
 
 # optional: AI keys. Without them every run uses offline mode.
-# Without VITE_SUPABASE_URL the Node journey writes a local journal file
-# (GROUP_CHAT_LOCAL_JOURNAL). Cloud Supabase stays unchanged when those env vars are set.
 supabase secrets set TYPESAFE_API_KEY=... OPENAI_API_KEY=...
 
 # deploy functions (verify_jwt settings come from supabase/config.toml)
@@ -61,6 +59,15 @@ supabase functions deploy ics-feed
 
 npm install
 npm run dev
+```
+
+## Try it without Supabase
+
+The browser app needs a Supabase project, but the pipeline can also run from Node with no account. When `VITE_SUPABASE_URL` is not set, the chat-store writes go to a local JSON journal named by `GROUP_CHAT_LOCAL_JOURNAL`, and extraction runs in offline mode. A configured Supabase project always takes the cloud path.
+
+```bash
+GROUP_CHAT_LOCAL_JOURNAL=./journal.json npx tsx scripts/localJourney.ts write   # parse the bundled sample chat and save its events
+GROUP_CHAT_LOCAL_JOURNAL=./journal.json npx tsx scripts/localJourney.ts read    # read the same events back in a new process
 ```
 
 ## Security model
@@ -83,6 +90,7 @@ There is no sign-in; the anon key is public. So:
 | `OPENAI_MODEL` | Edge Function secret | Optional; defaults to `gpt-6-luna` |
 | `VITE_SUPABASE_URL` | `.env` / client | Supabase project URL |
 | `VITE_SUPABASE_ANON_KEY` | `.env` / client | Supabase anon key |
+| `GROUP_CHAT_LOCAL_JOURNAL` | Node scripts | Local journal file used when no Supabase project is configured |
 
 ## Screenshots
 
@@ -97,7 +105,7 @@ npm test                 # vitest
 npm run test:functions   # edge-function handler tests (needs Deno)
 ```
 
-Covers the chat parser (three formats, multi-line messages), the date resolver ("next Tuesday" sent on Sunday/Monday/Wednesday, "tomorrow" across midnight and month/year ends, times in a separate clause, ranges, PM context, impossible dates, out-of-range years, weekday/date conflicts), the ICS generator (CRLF, 75-octet folding, escaping, deadlines + VALARM, timed deadlines, cancellations, stable UIDs, TZID/VTIMEZONE emission), and the offline fallback path (chatter rejection, short titles, weekday/date mismatch flagging, same-time carry-over). The Deno tests drive the real edge-function handlers with a stubbed network: every retry counted, fail-closed counter, refused client questions/model/URLs, size caps, chat-store write tokens and field whitelist, read-only feed. The E2E script (`npx tsx scripts/e2eTest.ts`) runs the bundled samples through the deployed pipeline and checks that the anon key can no longer write; once the shared 200-calls-per-day cap is hit the pipeline falls back to offline mode automatically.
+Covers the chat parser (three formats, multi-line messages), the date resolver ("next Tuesday" sent on Sunday/Monday/Wednesday, "tomorrow" across midnight and month/year ends, times in a separate clause, ranges, PM context, impossible dates, out-of-range years, weekday/date conflicts), the ICS generator (CRLF, 75-octet folding, escaping, deadlines + VALARM, timed deadlines, cancellations, stable UIDs, TZID/VTIMEZONE emission), and the offline fallback path (chatter rejection, short titles, weekday/date mismatch flagging, same-time carry-over). A restart test writes the bundled sample through the local journal in one process and reads the same events back in another. The Deno tests drive the real edge-function handlers with a stubbed network: every retry counted, fail-closed counter, refused client questions/model/URLs, size caps, chat-store write tokens and field whitelist, read-only feed. The E2E script (`npx tsx scripts/e2eTest.ts`) runs the bundled samples through the deployed pipeline and checks that the anon key can no longer write; once the shared 200-calls-per-day cap is hit the pipeline falls back to offline mode automatically.
 
 ## Design decisions
 
