@@ -93,7 +93,7 @@ export async function updateEvent(access: ChatWriteAccess, uid: string, patch: E
 export async function readPersistedEvents(chatId: string): Promise<Record<string, unknown>[]> {
   if (!supabaseConfigured()) {
     const { readStoredEvents } = await import("./localChatJournal");
-    return readStoredEvents(chatId);
+    return readStoredEvents(chatId) as unknown as Record<string, unknown>[];
   }
   const { supabase } = await import("./supabase");
   const { data, error } = await supabase.from("events").select("uid, title, kind, start_date, start_time, status").eq("chat_id", chatId);

@@ -2,9 +2,11 @@
 // The cloud chat-store edge function stays the path when VITE_SUPABASE_URL is set.
 // Each call re-reads the file, so a later process sees the previous process's writes.
 
-import { createHash, randomBytes } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+// Namespace imports keep the browser build working: Vite stubs Node built-ins there,
+// and this module only runs under Node (scripts and tests).
+import * as crypto from "node:crypto";
+import * as fs from "node:fs";
+import * as pathModule from "node:path";
 
 export interface StoredEvent {
   uid: string;
@@ -58,7 +60,7 @@ function emptyJournal(): JournalFile {
 function load(): JournalFile {
   const path = journalPath();
   try {
-    const raw = readFileSync(path, "utf8");
+    const raw = fs.readFileSync(path, "utf8");
     const parsed = JSON.parse(raw) as JournalFile;
     if (!parsed || typeof parsed !== "object" || !parsed.chats || typeof parsed.chats !== "object") {
       throw new Error("local chat journal is not an object with chats");
@@ -73,18 +75,18 @@ function load(): JournalFile {
 
 function save(journal: JournalFile): void {
   const path = journalPath();
-  mkdirSync(dirname(path), { recursive: true });
+  fs.mkdirSync(pathModule.dirname(path), { recursive: true });
   const tmp = `${path}.${process.pid}.tmp`;
-  writeFileSync(tmp, JSON.stringify(journal), "utf8");
-  renameSync(tmp, path);
+  fs.writeFileSync(tmp, JSON.stringify(journal), "utf8");
+  fs.renameSync(tmp, path);
 }
 
 function sha256(value: string): string {
-  return createHash("sha256").update(value, "utf8").digest("hex");
+  return crypto.createHash("sha256").update(value, "utf8").digest("hex");
 }
 
 function randomToken(): string {
-  return randomBytes(32).toString("base64url");
+  return crypto.randomBytes(32).toString("base64url");
 }
 
 function requireChat(journal: JournalFile, body: Record<string, unknown>): StoredChat {
@@ -104,7 +106,7 @@ export async function localCall<T>(action: string, payload: Record<string, unkno
     const timezone = typeof payload.timezone === "string" && payload.timezone.trim() ? payload.timezone.trim() : "UTC";
     const members = Array.isArray(payload.members) ? payload.members.filter((m): m is string => typeof m === "string") : [];
     const chatId = crypto.randomUUID();
-    const feedSlug = randomBytes(16).toString("hex");
+    const feedSlug = crypto.randomBytes(16).toString("hex");
     const writeToken = randomToken();
     journal.chats[chatId] = {
       title,

@@ -23,7 +23,7 @@ function run(mode: "write" | "read", journal: string): JourneyPayload {
   if (result.status !== 0) {
     throw new Error(`${mode} exited ${result.status}\n${result.stdout}\n${result.stderr}`);
   }
-  const line = result.stdout.trim().split(/\r?\n/).filter(Boolean).at(-1);
+  const line = result.stdout.trim().split(/\r?\n/).filter(Boolean).pop();
   if (!line) throw new Error(`${mode} printed no JSON\n${result.stderr}`);
   return JSON.parse(line) as JourneyPayload;
 }
